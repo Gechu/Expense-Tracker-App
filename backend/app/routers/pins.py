@@ -40,6 +40,7 @@ def create_pin(
 
     pin = models.Pin(user_id=user.id, widget_id=widget.id, position=payload.position)
     db.add(pin)
+    service.mark_changed(user)
     db.commit()
     db.refresh(pin)
     return service.pin_to_out(pin, widget, db)
@@ -54,6 +55,7 @@ def update_pin(
 ):
     pin = get_owned_pin(pin_id, db, user)
     pin.position = payload.position
+    service.mark_changed(user)
     db.commit()
     db.refresh(pin)
     return service.pin_to_out(pin, pin.widget, db)
@@ -67,4 +69,5 @@ def delete_pin(
 ):
     pin = get_owned_pin(pin_id, db, user)
     db.delete(pin)
+    service.mark_changed(user)
     db.commit()

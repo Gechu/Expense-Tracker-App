@@ -9,6 +9,7 @@ import AddFieldModal from '../components/AddFieldModal'
 import DragGhost from '../components/DragGhost'
 import EntryModal from '../components/EntryModal'
 import FieldsMasonry from '../components/FieldsMasonry'
+import LastChangeCard from '../components/LastChangeCard'
 import PinnedWidgetCard from '../components/PinnedWidgetCard'
 import PinPickerModal from '../components/PinPickerModal'
 import SettingsModal from '../components/SettingsModal'
@@ -17,6 +18,11 @@ import TabModal from '../components/TabModal'
 import WidgetCard from '../components/WidgetCard'
 import WidgetSettingsModal from '../components/WidgetSettingsModal'
 import { useDragReorder } from '../hooks/useDragReorder'
+
+/** Stały kafelek "Ostatnia zmiana" na początku strony głównej - nie jest pinem
+ * (nie ma wiersza w bazie), więc dostaje własny, ujemny id, żeby nie zderzył
+ * się z id żadnego pina w FieldsMasonry. */
+const LAST_CHANGE_ITEM = { id: -1, lastChange: true as const }
 
 interface EntryModalState {
   widget: Widget
@@ -73,9 +79,12 @@ export default function AppPage() {
   // zmiana widgetu (albo usunięcie, przez kaskadę FK - patrz backend) musi
   // się w nich odbić, nie tylko w samych zakładkach.
   async function refreshTabs() {
-    const [freshTabs, freshPins] = await Promise.all([listTabs(), listPins()])
+    // me() razem z resztą - każda zmiana danych przesuwa user.last_change_at,
+    // który pokazuje kafelek "Ostatnia zmiana" na stronie głównej.
+    const [freshTabs, freshPins, freshUser] = await Promise.all([listTabs(), listPins(), me()])
     setTabs(freshTabs)
     setPins(freshPins)
+    setUser(freshUser)
   }
 
   async function handleRenameWidget(widgetId: number, label: string) {
@@ -125,6 +134,7 @@ export default function AppPage() {
     })
     selectTab(saved.id)
     setTabModalOpen(false)
+    me().then(setUser)
   }
 
   function handleTabDeleted(id: number) {
@@ -132,6 +142,7 @@ export default function AppPage() {
     // replace: usunięta zakładka nie ma zostać w historii (cofnięcie wracałoby do nieistniejącej)
     if (id === activeTabId && homeTab) selectTab(homeTab.id, true)
     setTabModalOpen(false)
+    me().then(setUser)
   }
 
   // Strona główna jest zawsze pierwsza i nieprzesuwalna - nie bierze udziału
@@ -146,6 +157,8 @@ export default function AppPage() {
     () => (activeTab ? [...activeTab.widgets].sort((a, b) => a.position - b.position) : []),
     [activeTab],
   )
+
+  const homeItems = useMemo(() => [LAST_CHANGE_ITEM, ...pins], [pins])
 
   const widgetDrag = useDragReorder(activeWidgets, async (reordered) => {
     if (!activeTab) return
@@ -257,34 +270,39 @@ export default function AppPage() {
 
             <div className="main-content">
               {activeTab.is_home ? (
-                pins.length === 0 ? (
-                  <div className="panel panel--lg fields-empty">
-                    <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Brak przypiętych pól</h2>
-                    <p className="text-dim" style={{ margin: 0 }}>
-                      Przypnij pierwsze, żeby mieć je zawsze pod ręką od razu po wejściu do apki.
-                    </p>
-                    <button type="button" className="btn-cta" style={{ width: 'auto', marginTop: 8 }} onClick={() => setPinPickerOpen(true)}>
-                      + Przypnij pole
-                    </button>
-                  </div>
-                ) : (
+                <>
                   <FieldsMasonry
                     key={activeTab.id}
-                    widgets={pins}
-                    renderCard={(pin) => (
-                      <PinnedWidgetCard
-                        pin={pin}
-                        onOpenSource={() => selectTab(pin.tab_id)}
-                        onUnpin={async () => {
-                          await unpin(pin.id)
-                          await refreshTabs()
-                        }}
-                        dragControls={pinDrag}
-                        editMode={editMode}
-                      />
-                    )}
+                    widgets={homeItems}
+                    renderCard={(item) =>
+                      'lastChange' in item ? (
+                        <LastChangeCard lastChangeAt={user.last_change_at} color={activeTab.color} />
+                      ) : (
+                        <PinnedWidgetCard
+                          pin={item}
+                          onOpenSource={() => selectTab(item.tab_id)}
+                          onUnpin={async () => {
+                            await unpin(item.id)
+                            await refreshTabs()
+                          }}
+                          dragControls={pinDrag}
+                          editMode={editMode}
+                        />
+                      )
+                    }
                   />
-                )
+                  {pins.length === 0 && (
+                    <div className="panel panel--lg fields-empty" style={{ margin: '15px 0 0', maxWidth: 'none' }}>
+                      <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Brak przypiętych pól</h2>
+                      <p className="text-dim" style={{ margin: 0 }}>
+                        Przypnij pierwsze, żeby mieć je zawsze pod ręką od razu po wejściu do apki.
+                      </p>
+                      <button type="button" className="btn-cta" style={{ width: 'auto', marginTop: 8 }} onClick={() => setPinPickerOpen(true)}>
+                        + Przypnij pole
+                      </button>
+                    </div>
+                  )}
+                </>
               ) : activeTab.widgets.length === 0 ? (
                 <div className="panel panel--lg fields-empty">
                   <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Brak pól w tej zakładce</h2>

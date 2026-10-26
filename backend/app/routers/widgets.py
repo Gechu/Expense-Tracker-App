@@ -56,6 +56,7 @@ def create_widget(
         config=payload.config,
     )
     db.add(widget)
+    service.mark_changed(user)
     db.commit()
     db.refresh(widget)
     return service.widget_to_out(widget, db)
@@ -71,6 +72,7 @@ def update_widget(
     widget = get_owned_widget(widget_id, db, user)
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(widget, field, value)
+    service.mark_changed(user)
     db.commit()
     db.refresh(widget)
     return service.widget_to_out(widget, db)
@@ -84,6 +86,7 @@ def delete_widget(
 ):
     widget = get_owned_widget(widget_id, db, user)
     db.delete(widget)
+    service.mark_changed(user)
     db.commit()
 
 
@@ -104,6 +107,7 @@ def create_entry(
     )
     db.add(entry)
     widget.updated_at = utcnow()
+    service.mark_changed(user)
     db.commit()
     db.refresh(widget)
     return service.widget_to_out(widget, db)
@@ -120,6 +124,7 @@ def update_entry(
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(entry, field, value)
     entry.widget.updated_at = utcnow()
+    service.mark_changed(user)
     db.commit()
     db.refresh(entry.widget)
     return service.widget_to_out(entry.widget, db)
@@ -135,4 +140,5 @@ def delete_entry(
     widget = entry.widget
     db.delete(entry)
     widget.updated_at = utcnow()
+    service.mark_changed(user)
     db.commit()

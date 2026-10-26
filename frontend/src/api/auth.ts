@@ -6,6 +6,8 @@ export interface User {
   name: string | null
   avatar_color: string | null
   avatar_icon: string | null
+  /** ISO z backendu, null = nic jeszcze nie zmieniono */
+  last_change_at: string | null
 }
 
 export function register(email: string, password: string, name: string) {

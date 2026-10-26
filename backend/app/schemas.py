@@ -26,6 +26,7 @@ class UserOut(BaseModel):
     name: str | None = None
     avatar_color: str | None = None
     avatar_icon: str | None = None
+    last_change_at: datetime | None = None
 
 
 class UserUpdate(BaseModel):

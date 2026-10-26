@@ -5,6 +5,12 @@ from sqlalchemy.orm import Session
 from app import models, schemas
 
 
+def mark_changed(user: models.User) -> None:
+    """Zapisuje moment ostatniej zmiany danych użytkownika - wołane tuż przed
+    commit() w każdym endpoincie, który coś zapisuje (ta sama transakcja)."""
+    user.last_change_at = models.utcnow()
+
+
 def _evaluate_tokens(tokens: list[dict], db: Session, seen: frozenset[int]) -> Decimal:
     """Rekurencyjny parser wyrażenia formuły (pola, liczby, + - * / oraz nawiasy),
     z klasycznym priorytetem działań: factor -> term -> expr."""

@@ -36,6 +36,7 @@ def create_tab(
 ):
     tab = models.Tab(user_id=user.id, name=payload.name, color=payload.color, position=payload.position)
     db.add(tab)
+    service.mark_changed(user)
     db.commit()
     db.refresh(tab)
     return service.tab_to_out(tab, db)
@@ -51,6 +52,7 @@ def update_tab(
     tab = get_owned_tab(tab_id, db, user)
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(tab, field, value)
+    service.mark_changed(user)
     db.commit()
     db.refresh(tab)
     return service.tab_to_out(tab, db)
@@ -66,4 +68,5 @@ def delete_tab(
     if tab.is_home:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Nie można usunąć strony głównej")
     db.delete(tab)
+    service.mark_changed(user)
     db.commit()

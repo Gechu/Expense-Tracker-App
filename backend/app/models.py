@@ -31,6 +31,11 @@ class User(Base):
     avatar_color = Column(String, nullable=True)
     avatar_icon = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), default=utcnow)
+    # Ostatnia zmiana danych (zakładki, pola, wpisy, przypięcia) - pokazywana
+    # na stronie głównej. NULL = nic jeszcze nie zmieniono. Ustawiana jawnie
+    # w każdym endpoincie zapisującym (service.mark_changed), bo samo
+    # widgets.updated_at nie widzi usunięć ani zmian zakładek/przypięć.
+    last_change_at = Column(DateTime(timezone=True), nullable=True)
 
     tabs = relationship("Tab", back_populates="owner", cascade="all, delete-orphan")
 
