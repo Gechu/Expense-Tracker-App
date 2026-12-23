@@ -157,3 +157,4 @@ Duży, wieloetapowy commit obejmujący cały tryb edycji układu:
 - **Zwykłe pole (`single_value`) to sama kwota** - `EntryModal` (`isTableEntry={false}`) i `AddFieldModal` nie pokazują daty ani "Usuń wpis". Pod spodem nadal jest jeden `WidgetEntry` (data = dzień utworzenia, nigdzie niewyświetlana).
 - **Usuwanie składnika formuły kliknięciem** - pigułki pól i liczb w `FormulaBuilder` usuwają się razem ze znakiem (logika w `lib/removeOperand.ts`).
 - **SQLAlchemy 2.1** dla adresu `postgresql://` używa sterownika `psycopg` (3), stąd `psycopg[binary]` w `requirements.txt` zamiast `psycopg2-binary`.
+- **Ikona i podgląd linku** - `frontend/public/`: `favicon.svg`, `apple-touch-icon.png`, `icon-192/512.png` (przez `manifest.json`), `og-image.png`. `og:image` w `index.html` ma na sztywno adres serwera - przy zmianie adresu poprawić.
