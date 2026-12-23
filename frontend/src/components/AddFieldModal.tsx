@@ -8,7 +8,7 @@ import FormulaBuilder, { isFormulaComplete, type ReferenceField } from './Formul
 import RateField from './RateField'
 
 const TYPE_OPTIONS: { type: WidgetType; label: string; hint: string; icon: typeof Type }[] = [
-  { type: 'single_value', label: 'Pojedyncze pole', hint: 'opis, kwota, data', icon: Type },
+  { type: 'single_value', label: 'Pojedyncze pole', hint: 'opis i kwota', icon: Type },
   { type: 'table', label: 'Tabela', hint: 'lista wpisów + suma', icon: Table2 },
   { type: 'formula', label: 'Formuła', hint: 'wynik z innych pól', icon: Sigma },
   { type: 'currency', label: 'Waluta', hint: 'kwota → kwota', icon: ArrowLeftRight },
@@ -29,7 +29,6 @@ export default function AddFieldModal({ tabId, nextPosition, color, tabs, onClos
   const [type, setType] = useState<WidgetType>('single_value')
   const [label, setLabel] = useState('')
   const [amount, setAmount] = useState('')
-  const [entryDate, setEntryDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [fromCurrency, setFromCurrency] = useState('EUR')
   const [toCurrency, setToCurrency] = useState('PLN')
   const [rate, setRate] = useState('')
@@ -49,7 +48,8 @@ export default function AddFieldModal({ tabId, nextPosition, color, tabs, onClos
     try {
       if (type === 'single_value') {
         const widget = await createWidget(tabId, type, label, nextPosition)
-        await createEntry(widget.id, { amount: amount || 0, entry_date: entryDate })
+        const today = new Date().toISOString().slice(0, 10)
+        await createEntry(widget.id, { amount: amount || 0, entry_date: today })
       } else if (type === 'currency') {
         await createWidget(tabId, type, label, nextPosition, {
           amount: Number(amount || 0),
@@ -129,21 +129,10 @@ export default function AddFieldModal({ tabId, nextPosition, color, tabs, onClos
           </label>
 
           {type === 'single_value' && (
-            <div className="field-animate" style={{ display: 'flex', gap: 10, marginTop: 12 }}>
-              <label className="field" style={{ flex: 1 }}>
-                <span className="text-label">Kwota</span>
-                <AmountInput value={amount} onChange={setAmount} />
-              </label>
-              <label className="field" style={{ flex: 1 }}>
-                <span className="text-label">Data</span>
-                <input
-                  type="date"
-                  className="input"
-                  value={entryDate}
-                  onChange={(e) => setEntryDate(e.target.value)}
-                />
-              </label>
-            </div>
+            <label className="field field-animate" style={{ marginTop: 12 }}>
+              <span className="text-label">Kwota</span>
+              <AmountInput value={amount} onChange={setAmount} />
+            </label>
           )}
 
           {type === 'currency' && (

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormulaOperator, FormulaToken } from '../api/widgets'
 import { evalFormula } from '../lib/evalFormula'
 import { formatAmount } from '../lib/format'
+import { removeOperand } from '../lib/removeOperand'
 
 const OPERATORS: FormulaOperator[] = ['+', '-', '*', '/', '(', ')']
 
@@ -140,20 +141,29 @@ export default function FormulaBuilder({ tokens, onChange, referenceFields, colo
             // gdzie kropki już tak działają).
             const fieldColor = field?.tabColor ?? color
             return (
-              <span
+              <button
                 key={index}
-                className="token-field"
+                type="button"
+                className="token-field token-removable"
                 style={{ border: `1px solid ${fieldColor}3a`, background: `${fieldColor}20` }}
+                onClick={() => onChange(removeOperand(tokens, index))}
+                title="Kliknij, aby usunąć"
               >
                 {field?.label ?? 'usunięte pole'}
-              </span>
+              </button>
             )
           }
           if (token.kind === 'number') {
             return (
-              <span key={index} className="token-number">
+              <button
+                key={index}
+                type="button"
+                className="token-number token-removable"
+                onClick={() => onChange(removeOperand(tokens, index))}
+                title="Kliknij, aby usunąć"
+              >
                 {token.value}
-              </span>
+              </button>
             )
           }
           return (

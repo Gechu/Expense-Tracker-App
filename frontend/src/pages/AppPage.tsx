@@ -415,7 +415,7 @@ export default function AppPage() {
         <EntryModal
           widgetId={entryModal.widget.id}
           entry={entryModal.entry}
-          showLabel={entryModal.widget.type === 'table'}
+          isTableEntry={entryModal.widget.type === 'table'}
           nextPosition={entryModal.widget.entries.length}
           onClose={() => setEntryModal(null)}
           onChanged={() => {

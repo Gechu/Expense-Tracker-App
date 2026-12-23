@@ -7,15 +7,15 @@ interface EntryModalProps {
   widgetId: number
   /** null = nowy wpis, WidgetEntry = edycja istniejącego */
   entry: WidgetEntry | null
-  /** Pole "opis" ma sens tylko dla wpisów w tabeli - single_value go nie pokazuje */
-  showLabel: boolean
+  /** false = zwykłe pole: dla użytkownika to sama kwota, bez opisu, daty i usuwania wpisu */
+  isTableEntry: boolean
   nextPosition: number
   onClose: () => void
   /** Po zapisie/usunięciu rodzic po prostu odświeża dane zakładki */
   onChanged: () => void
 }
 
-export default function EntryModal({ widgetId, entry, showLabel, nextPosition, onClose, onChanged }: EntryModalProps) {
+export default function EntryModal({ widgetId, entry, isTableEntry, nextPosition, onClose, onChanged }: EntryModalProps) {
   const [label, setLabel] = useState(entry?.label ?? '')
   const [amount, setAmount] = useState(entry?.amount ?? '')
   const [entryDate, setEntryDate] = useState(entry?.entry_date ?? new Date().toISOString().slice(0, 10))
@@ -28,10 +28,13 @@ export default function EntryModal({ widgetId, entry, showLabel, nextPosition, o
     setBusy(true)
     try {
       if (entry) {
-        await updateEntry(entry.id, { label: showLabel ? label : undefined, amount, entry_date: entryDate })
+        await updateEntry(
+          entry.id,
+          isTableEntry ? { label, amount, entry_date: entryDate } : { amount },
+        )
       } else {
         await createEntry(widgetId, {
-          label: showLabel ? label : undefined,
+          label: isTableEntry ? label : undefined,
           amount,
           entry_date: entryDate,
           position: nextPosition,
@@ -60,7 +63,7 @@ export default function EntryModal({ widgetId, entry, showLabel, nextPosition, o
     <div className="scrim" onClick={onClose}>
       <div className="modal" style={{ maxWidth: 380 }} onClick={(event) => event.stopPropagation()}>
         <div className="modal-header">
-          <h2 className="modal-title">{entry ? 'Edytuj wpis' : 'Nowy wpis'}</h2>
+          <h2 className="modal-title">{!isTableEntry ? 'Edytuj kwotę' : entry ? 'Edytuj wpis' : 'Nowy wpis'}</h2>
           <button type="button" className="close-btn" onClick={onClose} aria-label="Zamknij">
             <X size={14} />
           </button>
@@ -68,7 +71,7 @@ export default function EntryModal({ widgetId, entry, showLabel, nextPosition, o
 
         <form onSubmit={handleSubmit} className="modal-form">
           <div className="modal-body">
-          {showLabel && (
+          {isTableEntry && (
             <label className="field" style={{ marginTop: 18 }}>
               <span className="text-label">Opis</span>
               <input
@@ -82,21 +85,23 @@ export default function EntryModal({ widgetId, entry, showLabel, nextPosition, o
             </label>
           )}
 
-          <div style={{ display: 'flex', gap: 10, marginTop: showLabel ? 12 : 18 }}>
+          <div style={{ display: 'flex', gap: 10, marginTop: isTableEntry ? 12 : 18 }}>
             <label className="field" style={{ flex: 1 }}>
               <span className="text-label">Kwota</span>
-              <AmountInput value={amount} onChange={setAmount} required autoFocus={!showLabel} placeholder="" />
+              <AmountInput value={amount} onChange={setAmount} required autoFocus={!isTableEntry} placeholder="" />
             </label>
-            <label className="field" style={{ flex: 1 }}>
-              <span className="text-label">Data</span>
-              <input
-                type="date"
-                className="input"
-                value={entryDate}
-                onChange={(e) => setEntryDate(e.target.value)}
-                required
-              />
-            </label>
+            {isTableEntry && (
+              <label className="field" style={{ flex: 1 }}>
+                <span className="text-label">Data</span>
+                <input
+                  type="date"
+                  className="input"
+                  value={entryDate}
+                  onChange={(e) => setEntryDate(e.target.value)}
+                  required
+                />
+              </label>
+            )}
           </div>
 
           {error && (
@@ -105,7 +110,7 @@ export default function EntryModal({ widgetId, entry, showLabel, nextPosition, o
           </div>
 
           <div className="modal-actions" style={{ display: 'flex', justifyContent: 'space-between', gap: 9, flexWrap: 'wrap' }}>
-            {entry && (
+            {isTableEntry && entry && (
               <button type="button" className="btn-danger" onClick={handleDelete} disabled={busy}>
                 Usuń wpis
               </button>
